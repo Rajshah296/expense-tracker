@@ -225,7 +225,8 @@ def profile():
         preset_urls=preset_urls,
         filter_labels=filter_labels,
         date_from=date_from_str,
-        date_to=date_to_str
+        date_to=date_to_str,
+        active_page="profile"
     )
 
 
@@ -242,6 +243,15 @@ def edit_expense(id):
 @app.route("/expenses/<int:id>/delete")
 def delete_expense(id):
     return "Delete expense — coming in Step 9"
+
+
+@app.route("/analytics")
+def analytics():
+    # Authentication guard
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    return render_template("analytics.html", active_page="analytics")
 
 
 if __name__ == "__main__":
