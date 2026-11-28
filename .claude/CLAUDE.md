@@ -60,6 +60,7 @@ spendly/
 - When asked to plan, delegate codebase research 
   to a subagent before presenting the plan
 - always use a builtin plan subagent in plan mode
+- Always save the generated plan in ~/D/expense-tracker/.claude/plans/.
 
 ---
 

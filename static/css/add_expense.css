@@ -1,0 +1,56 @@
+/* ------------------------------------------------------------------ */
+/* Add Expense Form                                                    */
+/* ------------------------------------------------------------------ */
+
+/* Reuses .auth-section, .auth-container, .auth-header, .auth-card, .auth-error,
+   .form-group, .form-input, .form-input:focus, .btn-submit, .auth-switch from style.css */
+
+.add-expense-form .form-group {
+    margin-bottom: 1.25rem;
+}
+
+.add-expense-form .form-hint {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--ink-faint);
+    margin-top: 0.25rem;
+}
+
+.add-expense-form .form-input[required] {
+    /* Required indicator handled by browser */
+}
+
+.add-expense-form textarea.form-input {
+    resize: vertical;
+    min-height: 80px;
+}
+
+.add-expense-form .btn-submit {
+    margin-top: 0.5rem;
+}
+
+/* Category badge preview (optional enhancement) */
+.category-preview {
+    display: inline-block;
+    margin-top: 0.5rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+
+/* Responsive */
+@media (max-width: 480px) {
+    .auth-section {
+        padding: 2rem 1rem;
+    }
+
+    .auth-card {
+        padding: 1.5rem;
+    }
+
+    .add-expense-form .form-hint {
+        font-size: 0.7rem;
+    }
+}
