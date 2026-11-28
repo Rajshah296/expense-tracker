@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics — Spendly{% endblock %}
+
+{% block content %}
+
+<section class="analytics-section">
+    <div class="analytics-container">
+
+        <!-- Coming Soon Card -->
+        <div class="coming-soon-card">
+            <div class="coming-soon-icon">📊</div>
+            <h1 class="coming-soon-title">Analytics</h1>
+            <p class="coming-soon-subtitle">
+                Beautiful charts, spending insights, and budget tracking —
+                all coming soon to help you understand your money better.
+            </p>
+
+            <div class="coming-soon-features">
+                <div class="feature-item">
+                    <span class="feature-bullet">✦</span>
+                    <span>Category spending breakdowns</span>
+                </div>
+                <div class="feature-item">
+                    <span class="feature-bullet">✦</span>
+                    <span>Monthly trend analysis</span>
+                </div>
+                <div class="feature-item">
+                    <span class="feature-bullet">✦</span>
+                    <span>Budget vs. actual tracking</span>
+                </div>
+                <div class="feature-item">
+                    <span class="feature-bullet">✦</span>
+                    <span>Exportable reports</span>
+                </div>
+            </div>
+
+            <div class="coming-soon-cta">
+                <a href="{{ url_for('profile') }}" class="btn-primary">View Profile</a>
+                <a href="{{ url_for('landing') }}" class="btn-ghost">Back to Home</a>
+            </div>
+
+            <p class="coming-soon-note">
+                We're building something great. Stay tuned!
+            </p>
+        </div>
+
+    </div>
+</section>
+
+{% endblock %}

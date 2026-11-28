@@ -1,11 +1,23 @@
 from flask import Flask, render_template, request, session, redirect, url_for, flash
 from werkzeug.security import generate_password_hash, check_password_hash
 from database.db import get_db, close_db, init_db, seed_db, get_user_by_email, create_user
-from database.queries import get_user_by_id, get_summary_stats, get_recent_transactions, get_category_breakdown
+from database.queries import get_user_by_id, get_summary_stats, get_recent_transactions, get_category_breakdown, insert_expense, VALID_CATEGORIES
 from datetime import datetime, timedelta
+import os
+
+
+def _parse_date(date_str: str):
+    """Parse ISO date string, return None if invalid."""
+    if not date_str:
+        return None
+    try:
+        return datetime.strptime(date_str, "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
 
 app = Flask(__name__)
-app.secret_key = 'dev-secret-change-in-production'
+app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-change-in-production")
 
 app.teardown_appcontext(close_db)
 
@@ -225,13 +237,81 @@ def profile():
         preset_urls=preset_urls,
         filter_labels=filter_labels,
         date_from=date_from_str,
-        date_to=date_to_str
+        date_to=date_to_str,
+        active_page="profile"
     )
 
 
-@app.route("/expenses/add")
+@app.route("/expenses/add", methods=["GET", "POST"])
 def add_expense():
-    return "Add expense — coming in Step 7"
+    # Authentication guard
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    user_id = session["user_id"]
+
+    if request.method == "GET":
+        # Default date to today
+        today = datetime.now().date().isoformat()
+        return render_template(
+            "add_expense.html",
+            categories=VALID_CATEGORIES,
+            default_date=today,
+            active_page="profile"
+        )
+
+    # POST - validate and insert
+    amount_raw = request.form.get("amount", "").strip()
+    category = request.form.get("category", "").strip()
+    date_str = request.form.get("date", "").strip()
+    description = request.form.get("description", "").strip()
+
+    error = None
+
+    # Validate amount
+    try:
+        amount = float(amount_raw)
+        if amount <= 0:
+            error = "Amount must be greater than 0"
+    except ValueError:
+        error = "Amount must be a valid number"
+
+    # Validate category
+    if not error and category not in VALID_CATEGORIES:
+        error = "Invalid category selected"
+
+    # Validate date
+    if not error:
+        parsed_date = _parse_date(date_str)
+        if parsed_date is None:
+            error = "Invalid date format"
+        elif parsed_date > datetime.now().date():
+            error = "Date cannot be in the future"
+        else:
+            date_str = parsed_date.isoformat()
+
+    # Validate description (optional)
+    if not error and description == "":
+        description = None
+
+    if error:
+        # Re-render form with error and preserve values
+        return render_template(
+            "add_expense.html",
+            categories=VALID_CATEGORIES,
+            default_date=datetime.now().date().isoformat(),
+            error=error,
+            amount=amount_raw,
+            category=category,
+            date=date_str,
+            description=description,
+            active_page="profile"
+        ), 200
+
+    # Insert expense
+    insert_expense(user_id, amount, category, date_str, description)
+    flash("Expense added!")
+    return redirect(url_for("profile"))
 
 
 @app.route("/expenses/<int:id>/edit")
@@ -244,5 +324,15 @@ def delete_expense(id):
     return "Delete expense — coming in Step 9"
 
 
+@app.route("/analytics")
+def analytics():
+    # Authentication guard
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    return render_template("analytics.html", active_page="analytics")
+
+
 if __name__ == "__main__":
-    app.run(debug=True, port=5001)
+    debug_mode = os.environ.get("FLASK_DEBUG", "false").lower() == "true"
+    app.run(debug=debug_mode, port=5001)

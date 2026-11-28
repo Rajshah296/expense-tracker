@@ -6,6 +6,27 @@
     padding: 1rem 1.5rem;
 }
 
+/* Section header with action button */
+.section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.section-header .section-title {
+    margin: 0;
+}
+
+/* Small button variant */
+.btn-sm {
+    padding: 0.4rem 0.875rem;
+    font-size: 0.8rem;
+    border-radius: var(--radius-sm);
+}
+
 .filter-bar {
     display: flex;
     flex-wrap: wrap;

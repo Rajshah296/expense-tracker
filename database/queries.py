@@ -3,6 +3,9 @@
 from database.db import get_db
 from datetime import datetime
 
+# Valid expense categories — source of truth for the domain
+VALID_CATEGORIES = ("Food", "Transport", "Bills", "Health", "Entertainment", "Shopping", "Other")
+
 
 def get_user_by_id(user_id: int):
     """Fetch user profile info by ID.
@@ -179,3 +182,18 @@ def get_category_breakdown(user_id: int, date_from: str = None, date_to: str = N
         {'category': c['category'], 'total': c['total'], 'percentage': c['percentage']}
         for c in categories
     ]
+
+
+def insert_expense(user_id: int, amount: float, category: str, date: str, description: str = None) -> int:
+    """Insert a new expense for a user.
+
+    Returns:
+        The new expense's ID.
+    """
+    db = get_db()
+    cursor = db.execute(
+        'INSERT INTO expenses (user_id, amount, category, date, description) VALUES (?, ?, ?, ?, ?)',
+        (user_id, amount, category, date, description)
+    )
+    db.commit()
+    return cursor.lastrowid
