@@ -228,3 +228,18 @@ def insert_expense(user_id: int, amount: float, category: str, date: str, descri
     )
     db.commit()
     return cursor.lastrowid
+
+
+def delete_expense(expense_id: int, user_id: int) -> int:
+    """Delete an expense for a user.
+
+    Returns:
+        Number of rows affected (0 if not found or not owned by user).
+    """
+    db = get_db()
+    cursor = db.execute(
+        'DELETE FROM expenses WHERE id = ? AND user_id = ?',
+        (expense_id, user_id)
+    )
+    db.commit()
+    return cursor.rowcount

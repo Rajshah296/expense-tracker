@@ -1,7 +1,7 @@
 from flask import Flask, render_template, request, session, redirect, url_for, flash, abort
 from werkzeug.security import generate_password_hash, check_password_hash
 from database.db import get_db, close_db, init_db, seed_db, get_user_by_email, create_user
-from database.queries import get_user_by_id, get_summary_stats, get_recent_transactions, get_category_breakdown, insert_expense, get_expense_by_id, update_expense, VALID_CATEGORIES
+from database.queries import get_user_by_id, get_summary_stats, get_recent_transactions, get_category_breakdown, insert_expense, get_expense_by_id, update_expense, delete_expense as db_delete_expense, VALID_CATEGORIES
 from datetime import datetime, timedelta
 import os
 
@@ -369,9 +369,23 @@ def edit_expense(id):
     return redirect(url_for("profile"))
 
 
-@app.route("/expenses/<int:id>/delete")
+@app.route("/expenses/<int:id>/delete", methods=["POST"])
 def delete_expense(id):
-    return "Delete expense — coming in Step 9"
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    user_id = session["user_id"]
+
+    # Verify ownership first
+    expense = get_expense_by_id(id, user_id)
+    if expense is None:
+        abort(404)
+
+    rows_affected = db_delete_expense(id, user_id)
+    if rows_affected == 0:
+        abort(404)
+    flash("Expense deleted!")
+    return redirect(url_for("profile"))
 
 
 @app.route("/analytics")
