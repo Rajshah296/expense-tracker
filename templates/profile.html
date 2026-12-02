@@ -73,6 +73,7 @@
                             <th>Description</th>
                             <th>Category</th>
                             <th class="amount-col">Amount</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -86,10 +87,11 @@
                                 </span>
                             </td>
                             <td class="amount-col">₹{{ "%.2f"|format(txn.amount) }}</td>
+                            <td><a href="{{ url_for('edit_expense', id=txn.id) }}" class="action-link">Edit</a></td>
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="4" class="empty-state">No transactions in this period</td>
+                            <td colspan="5" class="empty-state">No transactions in this period</td>
                         </tr>
                         {% endfor %}
                     </tbody>
