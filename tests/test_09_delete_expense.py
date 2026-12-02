@@ -321,11 +321,11 @@ class TestProfilePageDeleteButton:
                 assert 'method="POST"' in html or "method='POST'" in html
                 # Check submit button
                 assert 'Delete' in html
-                # Check confirm dialog attribute
-                assert 'confirm(' in html or "confirm(" in html
+                # Check form has d-inline class (utility class replacing inline style)
+                assert 'class="d-inline"' in html or "class='d-inline'" in html
 
-    def test_delete_form_has_inline_style(self, app_context):
-        """Delete form has inline style for display:inline (allowed exception)."""
+    def test_delete_form_has_d_inline_class(self, app_context):
+        """Delete form has d-inline utility class (replacing inline style per quality review)."""
         with app.test_client() as client:
             user_id = get_seed_user_id()
             self._login_user(client, user_id)
@@ -334,8 +334,8 @@ class TestProfilePageDeleteButton:
             assert response.status_code == 200
 
             html = response.get_data(as_text=True)
-            # Check for the inline style on form (allowed exception per spec)
-            assert 'style="display:inline"' in html or "style='display:inline'" in html
+            # Check for the d-inline class on form (replacing inline style)
+            assert 'class="d-inline"' in html or "class='d-inline'" in html
 
     def test_delete_button_has_btn_delete_class(self, app_context):
         """Delete button has btn-delete CSS class."""
@@ -374,7 +374,7 @@ class TestProfilePageDeleteButton:
             assert 'Expense deleted!' in html
 
     def test_cancel_confirm_dialog_leaves_expense_intact(self, app_context):
-        """The confirm dialog is present; canceling would not submit (browser behavior, verified via HTML)."""
+        """The confirm dialog is handled via event listener in main.js; canceling prevents submission."""
         with app.test_client() as client:
             user_id = get_seed_user_id()
             self._login_user(client, user_id)
@@ -384,9 +384,11 @@ class TestProfilePageDeleteButton:
 
             html = response.get_data(as_text=True)
 
-            # Verify the confirm() call is in the onsubmit handler
-            assert 'confirm(' in html or "confirm(" in html
-            assert 'Delete this expense?' in html or "Delete this expense?" in html
+            # Verify main.js is loaded (contains the confirm event listener)
+            assert '/static/js/main.js' in html
+            # The form no longer has inline onsubmit - it's handled by JS event delegation
+            # Check that the form doesn't have onsubmit attribute
+            assert 'onsubmit=' not in html
 
 
 # ============================================================

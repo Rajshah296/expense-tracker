@@ -381,7 +381,9 @@ def delete_expense(id):
     if expense is None:
         abort(404)
 
-    db_delete_expense(id, user_id)
+    rows_affected = db_delete_expense(id, user_id)
+    if rows_affected == 0:
+        abort(404)
     flash("Expense deleted!")
     return redirect(url_for("profile"))
 
