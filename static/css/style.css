@@ -393,6 +393,26 @@ a { color: inherit; text-decoration: none; }
     color: var(--ink);
 }
 
+.btn-delete {
+    display: inline-block;
+    background: transparent;
+    color: var(--danger);
+    padding: 0.65rem 1.5rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    font-weight: 500;
+    border: 1px solid var(--danger);
+    transition: all 0.2s;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.btn-delete:hover {
+    background: var(--danger);
+    color: var(--paper);
+    border-color: var(--danger);
+}
+
 /* ------------------------------------------------------------------ */
 /* Features section                                                    */
 /* ------------------------------------------------------------------ */
@@ -731,6 +751,22 @@ a { color: inherit; text-decoration: none; }
     font-family: var(--font-display);
     font-weight: 600;
     color: var(--ink);
+}
+
+/* Action links in transaction table */
+.action-link.btn-delete {
+    color: var(--danger);
+    border: 1px solid var(--danger);
+    padding: 0.25rem 0.5rem;
+    font-size: 0.8rem;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    transition: all 0.2s;
+}
+
+.action-link.btn-delete:hover {
+    background: var(--danger);
+    color: var(--paper);
 }
 
 /* Category badges */
