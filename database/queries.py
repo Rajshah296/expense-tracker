@@ -94,13 +94,13 @@ def get_recent_transactions(user_id: int, date_from: str = None, date_to: str = 
     """Fetch recent transactions for a user, newest first.
 
     Returns:
-        List of dicts with keys: date, description, category, amount
+        List of dicts with keys: id, date, description, category, amount
     """
     db = get_db()
 
     # Build base query and params
     base_query = '''
-        SELECT date, description, category, amount
+        SELECT id, date, description, category, amount
         FROM expenses
         WHERE user_id = ?
     '''
@@ -118,6 +118,7 @@ def get_recent_transactions(user_id: int, date_from: str = None, date_to: str = 
 
     return [
         {
+            'id': row['id'],
             'date': row['date'],
             'description': row['description'] or '',
             'category': row['category'],
@@ -182,6 +183,36 @@ def get_category_breakdown(user_id: int, date_from: str = None, date_to: str = N
         {'category': c['category'], 'total': c['total'], 'percentage': c['percentage']}
         for c in categories
     ]
+
+
+def get_expense_by_id(expense_id: int, user_id: int):
+    """Fetch a single expense by ID, scoped to the user.
+
+    Returns:
+        sqlite3.Row if found and owned by user, else None.
+        sqlite3.Row supports key access (row['col']) and iteration.
+    """
+    db = get_db()
+    row = db.execute(
+        'SELECT * FROM expenses WHERE id = ? AND user_id = ?',
+        (expense_id, user_id)
+    ).fetchone()
+    return row
+
+
+def update_expense(expense_id: int, user_id: int, amount: float, category: str, date: str, description: str = None) -> int:
+    """Update an existing expense for a user.
+
+    Returns:
+        Number of rows affected (0 if not found or not owned by user).
+    """
+    db = get_db()
+    cursor = db.execute(
+        'UPDATE expenses SET amount = ?, category = ?, date = ?, description = ? WHERE id = ? AND user_id = ?',
+        (amount, category, date, description, expense_id, user_id)
+    )
+    db.commit()
+    return cursor.rowcount
 
 
 def insert_expense(user_id: int, amount: float, category: str, date: str, description: str = None) -> int:

@@ -1,7 +1,7 @@
-from flask import Flask, render_template, request, session, redirect, url_for, flash
+from flask import Flask, render_template, request, session, redirect, url_for, flash, abort
 from werkzeug.security import generate_password_hash, check_password_hash
 from database.db import get_db, close_db, init_db, seed_db, get_user_by_email, create_user
-from database.queries import get_user_by_id, get_summary_stats, get_recent_transactions, get_category_breakdown, insert_expense, VALID_CATEGORIES
+from database.queries import get_user_by_id, get_summary_stats, get_recent_transactions, get_category_breakdown, insert_expense, get_expense_by_id, update_expense, VALID_CATEGORIES
 from datetime import datetime, timedelta
 import os
 
@@ -14,6 +14,50 @@ def _parse_date(date_str: str):
         return datetime.strptime(date_str, "%Y-%m-%d").date()
     except ValueError:
         return None
+
+
+def _validate_expense_form(form) -> tuple:
+    """Validate expense form data.
+
+    Returns:
+        (error, amount, category, date_str, description)
+        error is None if valid, otherwise error message string.
+        On error, amount/category/date_str/description are the raw submitted values.
+    """
+    amount_raw = form.get("amount", "").strip()
+    category = form.get("category", "").strip()
+    date_str = form.get("date", "").strip()
+    description = form.get("description", "").strip()
+
+    error = None
+
+    # Validate amount
+    try:
+        amount = float(amount_raw)
+        if amount <= 0:
+            error = "Amount must be greater than 0"
+    except ValueError:
+        error = "Amount must be a valid number"
+
+    # Validate category
+    if not error and category not in VALID_CATEGORIES:
+        error = "Invalid category selected"
+
+    # Validate date
+    if not error:
+        parsed_date = _parse_date(date_str)
+        if parsed_date is None:
+            error = "Invalid date format"
+        elif parsed_date > datetime.now().date():
+            error = "Date cannot be in the future"
+        else:
+            date_str = parsed_date.isoformat()
+
+    # Validate description (optional)
+    if not error and description == "":
+        description = None
+
+    return error, amount_raw, category, date_str, description
 
 
 app = Flask(__name__)
@@ -120,16 +164,6 @@ def logout():
     session.clear()
     flash("You have been logged out")
     return redirect(url_for("landing"))
-
-
-def _parse_date(date_str: str):
-    """Parse ISO date string, return None if invalid."""
-    if not date_str:
-        return None
-    try:
-        return datetime.strptime(date_str, "%Y-%m-%d").date()
-    except ValueError:
-        return None
 
 
 def _compute_preset_dates(preset: str):
@@ -261,38 +295,7 @@ def add_expense():
         )
 
     # POST - validate and insert
-    amount_raw = request.form.get("amount", "").strip()
-    category = request.form.get("category", "").strip()
-    date_str = request.form.get("date", "").strip()
-    description = request.form.get("description", "").strip()
-
-    error = None
-
-    # Validate amount
-    try:
-        amount = float(amount_raw)
-        if amount <= 0:
-            error = "Amount must be greater than 0"
-    except ValueError:
-        error = "Amount must be a valid number"
-
-    # Validate category
-    if not error and category not in VALID_CATEGORIES:
-        error = "Invalid category selected"
-
-    # Validate date
-    if not error:
-        parsed_date = _parse_date(date_str)
-        if parsed_date is None:
-            error = "Invalid date format"
-        elif parsed_date > datetime.now().date():
-            error = "Date cannot be in the future"
-        else:
-            date_str = parsed_date.isoformat()
-
-    # Validate description (optional)
-    if not error and description == "":
-        description = None
+    error, amount_raw, category, date_str, description = _validate_expense_form(request.form)
 
     if error:
         # Re-render form with error and preserve values
@@ -308,15 +311,62 @@ def add_expense():
             active_page="profile"
         ), 200
 
-    # Insert expense
+    # Insert expense (amount is already validated as float in helper)
+    amount = float(amount_raw)
     insert_expense(user_id, amount, category, date_str, description)
     flash("Expense added!")
     return redirect(url_for("profile"))
 
 
-@app.route("/expenses/<int:id>/edit")
+@app.route("/expenses/<int:id>/edit", methods=["GET", "POST"])
 def edit_expense(id):
-    return "Edit expense — coming in Step 8"
+    # Authentication guard
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    user_id = session["user_id"]
+    default_date = datetime.now().date().isoformat()
+
+    # Load expense - 404 if not found or not owned
+    expense = get_expense_by_id(id, user_id)
+    if expense is None:
+        abort(404)
+
+    if request.method == "GET":
+        return render_template(
+            "edit_expense.html",
+            expense=expense,
+            categories=VALID_CATEGORIES,
+            default_date=default_date,
+            active_page="profile"
+        )
+
+    # POST - validate and update
+    error, amount_raw, category, date_str, description = _validate_expense_form(request.form)
+
+    if error:
+        # Re-render form with error and preserve submitted values
+        return render_template(
+            "edit_expense.html",
+            expense=expense,
+            categories=VALID_CATEGORIES,
+            default_date=default_date,
+            error=error,
+            amount=amount_raw,
+            category=category,
+            date=date_str,
+            description=description,
+            active_page="profile"
+        ), 200
+
+    # Update expense
+    amount = float(amount_raw)
+    rows_affected = update_expense(id, user_id, amount, category, date_str, description)
+    if rows_affected == 0:
+        # Should not happen after GET verification, but handle defensively
+        abort(404)
+    flash("Expense updated!")
+    return redirect(url_for("profile"))
 
 
 @app.route("/expenses/<int:id>/delete")
